@@ -1,0 +1,67 @@
+# ===== Segredos e variáveis de ambiente =====
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
+firebase-adminsdk*.json
+.supabase/
+supabase/.temp/
+supabase/.branches/
+
+# ===== Dependências =====
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== Build e cache =====
+dist/
+out-tsc/
+.angular/
+.wrangler/
+.firebase/
+firebase-debug.log*
+.cache/
+*.tsbuildinfo
+coverage/
+.nyc_output/
+tmp/
+temp/
+
+# ===== Logs =====
+logs/
+*.log
+
+# ===== Dumps e backups de banco (podem conter dados de clientes) =====
+*.dump
+*.backup
+*.bak
+backups/
+
+# ===== Arquivos de clientes usados em testes locais =====
+uploads/
+
+# ===== IDEs e editores =====
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+*.sublime-workspace
+
+# ===== Sistema operacional =====
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ===== Claude Code (configuração local) =====
+.claude/settings.local.json
