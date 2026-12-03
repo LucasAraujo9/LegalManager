@@ -1,0 +1,91 @@
+<header class="head">
+  <a routerLink="/prazos" class="back"><mat-icon class="material-icons-outlined">arrow_back</mat-icon> Prazos</a>
+  <h1 class="lm-page-title">{{ isEdit ? 'Editar prazo' : 'Novo prazo' }}</h1>
+</header>
+
+@if (loading()) {
+  <div class="lm-card" role="status">Carregando…</div>
+} @else if (loadError()) {
+  <div class="lm-card state" role="alert">
+    <mat-icon class="material-icons-outlined err">error_outline</mat-icon>
+    <h2>Não foi possível carregar os dados</h2>
+    <p>{{ loadError() }}</p>
+    <a mat-stroked-button routerLink="/prazos">Voltar à lista</a>
+  </div>
+} @else {
+  <form class="lm-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 class="section">Prazo</h2>
+    <div class="grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo</mat-label>
+        <mat-select formControlName="kind">
+          @for (k of kinds; track k) { <mat-option [value]="k">{{ kindLabel[k] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>Descrição</mat-label>
+        <input matInput formControlName="description" maxlength="500" placeholder="Ex.: Contestação, Recurso de apelação" />
+        @if (form.controls.description.errors?.['required']) { <mat-error>Informe a descrição.</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Data de vencimento</mat-label>
+        <input matInput type="date" formControlName="due_date" />
+        @if (form.controls.due_date.errors?.['required']) { <mat-error>Informe a data de vencimento.</mat-error> }
+        @if (form.controls.due_date.errors?.['server']) { <mat-error>{{ form.controls.due_date.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Responsável</mat-label>
+        <mat-select formControlName="assignee_id">
+          <mat-option value="">Nenhum</mat-option>
+          @for (p of profiles(); track p.id) { <mat-option [value]="p.id">{{ p.full_name }}</mat-option> }
+        </mat-select>
+        @if (form.controls.assignee_id.errors?.['server']) { <mat-error>{{ form.controls.assignee_id.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+
+      @if (isEdit) {
+        <mat-form-field appearance="outline">
+          <mat-label>Situação</mat-label>
+          <mat-select formControlName="status">
+            <mat-option value="pending">Pendente</mat-option>
+            <mat-option value="done">Cumprido</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+
+    @if (isProcedural) {
+      <p class="notice" role="note">
+        <mat-icon class="material-icons-outlined">info</mat-icon>
+        Informe a data de vencimento já conferida por você. O sistema <strong>não calcula</strong> prazos processuais
+        (contagem, feriados, suspensões e legislação aplicável devem ser validados pelo advogado).
+      </p>
+    }
+
+    <h2 class="section">Processo {{ isProcedural ? '' : '(opcional)' }}</h2>
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Processo</mat-label>
+      <mat-select formControlName="case_id">
+        @if (!isProcedural) { <mat-option value="">Nenhum</mat-option> }
+        @for (c of cases(); track c.id) { <mat-option [value]="c.id">{{ c.title }}{{ c.cnj_number ? ' · ' + c.cnj_number : '' }}</mat-option> }
+      </mat-select>
+      @if (form.controls.case_id.errors?.['required']) { <mat-error>Prazo processual exige um processo.</mat-error> }
+      @if (form.controls.case_id.errors?.['server']) { <mat-error>{{ form.controls.case_id.errors?.['server'] }}</mat-error> }
+    </mat-form-field>
+
+    <h2 class="section">Observações</h2>
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Observações</mat-label>
+      <textarea matInput rows="3" formControlName="notes" maxlength="5000"></textarea>
+    </mat-form-field>
+
+    @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+
+    <div class="actions">
+      <a mat-button routerLink="/prazos">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar' }}</button>
+    </div>
+  </form>
+}

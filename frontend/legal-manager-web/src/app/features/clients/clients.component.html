@@ -1,0 +1,107 @@
+<header class="head">
+  <div>
+    <h1 class="lm-page-title">Clientes</h1>
+    <p class="lm-page-subtitle">Cadastro e consulta de clientes</p>
+  </div>
+  <a mat-flat-button routerLink="/clientes/novo">
+    <mat-icon class="material-icons-outlined">add</mat-icon> Novo cliente
+  </a>
+</header>
+
+<section class="lm-card">
+  <div class="filters">
+    <label class="search">
+      <mat-icon class="material-icons-outlined">search</mat-icon>
+      <input
+        type="search"
+        placeholder="Buscar por nome, CPF ou CNPJ"
+        aria-label="Buscar clientes"
+        [ngModel]="search()"
+        (ngModelChange)="onSearch($event)"
+      />
+    </label>
+    <select aria-label="Filtrar por situação" [ngModel]="status()" (ngModelChange)="onStatus($event)">
+      <option value="">Todas as situações</option>
+      <option value="active">Ativos</option>
+      <option value="inactive">Inativos</option>
+    </select>
+  </div>
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <div class="skeletons" role="status" aria-label="Carregando clientes">
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="sk"></div> }
+      </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <mat-icon class="material-icons-outlined err">error_outline</mat-icon>
+        <h2>Não foi possível carregar os clientes</h2>
+        <p>{{ $any(state()).message }}</p>
+        <button mat-stroked-button (click)="reload()">Tentar novamente</button>
+      </div>
+    }
+    @case ('ready') {
+      @let p = $any(state()).page;
+      @if (p.items.length === 0) {
+        <div class="state">
+          <mat-icon class="material-icons-outlined">groups</mat-icon>
+          <h2>{{ search() || status() ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado' }}</h2>
+          <p>{{ search() || status() ? 'Ajuste os filtros da busca.' : 'Cadastre o primeiro cliente do escritório.' }}</p>
+          @if (!search() && !status()) {
+            <a mat-flat-button routerLink="/clientes/novo">Novo cliente</a>
+          }
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Nome</th><th>CPF / CNPJ</th><th>Contato</th><th>Situação</th><th class="actions"></th></tr>
+            </thead>
+            <tbody>
+              @for (c of p.items; track c.id) {
+                <tr>
+                  <td data-label="Nome">
+                    <a class="name" [routerLink]="['/clientes', c.id]">{{ c.name }}</a>
+                    <small>{{ c.person_type === 'fisica' ? 'Pessoa física' : 'Pessoa jurídica' }}</small>
+                  </td>
+                  <td data-label="CPF / CNPJ">{{ format(c.document) }}</td>
+                  <td data-label="Contato">
+                    {{ c.email || '—' }}
+                    @if (c.phone) { <small>{{ c.phone }}</small> }
+                  </td>
+                  <td data-label="Situação">
+                    <span class="chip" [class.off]="c.status === 'inactive'">{{ c.status === 'active' ? 'Ativo' : 'Inativo' }}</span>
+                  </td>
+                  <td class="actions">
+                    <a mat-icon-button [routerLink]="['/clientes', c.id]" aria-label="Editar" title="Editar">
+                      <mat-icon class="material-icons-outlined">edit</mat-icon>
+                    </a>
+                    <button mat-icon-button (click)="toggleStatus(c)" [attr.aria-label]="c.status === 'active' ? 'Inativar' : 'Reativar'" [title]="c.status === 'active' ? 'Inativar' : 'Reativar'">
+                      <mat-icon class="material-icons-outlined">{{ c.status === 'active' ? 'person_off' : 'person' }}</mat-icon>
+                    </button>
+                    <button mat-icon-button (click)="remove(c)" aria-label="Excluir" title="Excluir">
+                      <mat-icon class="material-icons-outlined">delete</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (pageInfo(); as info) {
+          <div class="pager">
+            <span>{{ info.from }}–{{ info.to }} de {{ info.total }}</span>
+            <button mat-icon-button [disabled]="page() === 1" (click)="go(-1)" aria-label="Página anterior">
+              <mat-icon class="material-icons-outlined">chevron_left</mat-icon>
+            </button>
+            <button mat-icon-button [disabled]="info.last" (click)="go(1)" aria-label="Próxima página">
+              <mat-icon class="material-icons-outlined">chevron_right</mat-icon>
+            </button>
+          </div>
+        }
+      }
+    }
+  }
+</section>

@@ -1,0 +1,110 @@
+<header class="head">
+  <div>
+    <h1 class="lm-page-title">Dashboard</h1>
+    <p class="lm-page-subtitle">Visão geral do escritório</p>
+  </div>
+  <button mat-stroked-button type="button" (click)="load()" [disabled]="state().kind === 'loading'">
+    <mat-icon class="material-icons-outlined">refresh</mat-icon> Atualizar
+  </button>
+</header>
+
+@switch (state().kind) {
+  @case ('loading') {
+    <div class="stats">
+      @for (s of skeletons; track $index) {
+        <div class="lm-card skeleton" aria-hidden="true"></div>
+      }
+    </div>
+    <p class="sr-only" role="status">Carregando indicadores…</p>
+  }
+  @case ('error') {
+    <div class="lm-card state error" role="alert">
+      <mat-icon class="material-icons-outlined">error_outline</mat-icon>
+      <h2>Não foi possível carregar o dashboard</h2>
+      <p>{{ $any(state()).message }}</p>
+      <button mat-stroked-button (click)="load()">Tentar novamente</button>
+    </div>
+  }
+  @case ('ready') {
+    @let d = data()!;
+    <section class="stats" aria-label="Indicadores">
+      @for (s of stats(); track s.key) {
+        <app-stat-card [stat]="s" />
+      }
+    </section>
+
+    <section class="charts">
+      <div class="lm-card">
+        <h2 class="card-title">Movimentações por mês</h2>
+        @if (hasMonths()) {
+          <app-chart type="bar" [data]="monthsChart()" label="Movimentações" />
+        } @else {
+          <p class="empty">Nenhuma movimentação nos últimos 6 meses.</p>
+        }
+      </div>
+      <div class="lm-card">
+        <h2 class="card-title">Processos por área</h2>
+        @if (hasAreas()) {
+          <app-chart type="doughnut" [data]="d.cases_by_area" label="Processos" />
+        } @else {
+          <p class="empty">Nenhum processo cadastrado.</p>
+        }
+      </div>
+    </section>
+
+    <section class="lists">
+      <div class="lm-card">
+        <h2 class="card-title">Prazos vencidos e próximos</h2>
+        <ul class="list">
+          @for (p of d.deadlines; track p.id) {
+            <li>
+              <div class="main">
+                <a [routerLink]="['/prazos', p.id]"><strong>{{ p.description }}</strong></a>
+                <small>{{ p.case_cnj_number || p.case_title || 'Sem processo' }} · {{ kindLabel[p.kind] }}</small>
+              </div>
+              <span class="chip" [class.danger]="p.overdue">{{ p.due_date | date: 'dd/MM' }} · {{ dueLabel(p.due_date) }}</span>
+            </li>
+          } @empty {
+            <li class="none">Nenhum prazo vencido ou nos próximos 7 dias.</li>
+          }
+        </ul>
+        <a class="more" routerLink="/prazos">Ver todos os prazos</a>
+      </div>
+
+      <div class="lm-card">
+        <h2 class="card-title">Movimentações recentes</h2>
+        <ul class="list">
+          @for (m of d.recent_movements; track m.id) {
+            <li>
+              <div class="main">
+                <a [routerLink]="['/processos', m.case_id]"><strong>{{ m.description }}</strong></a>
+                <small>{{ m.client_name || '—' }} · {{ m.case_cnj_number || m.case_title }}</small>
+              </div>
+              <span class="date">{{ m.movement_date | date: 'dd/MM/yyyy' }}</span>
+            </li>
+          } @empty {
+            <li class="none">Nenhuma movimentação.</li>
+          }
+        </ul>
+      </div>
+
+      <div class="lm-card">
+        <h2 class="card-title">Tarefas em aberto</h2>
+        <ul class="list">
+          @for (t of d.open_tasks; track t.id) {
+            <li>
+              <div class="main">
+                <a [routerLink]="['/tarefas', t.id]"><strong>{{ t.title }}</strong></a>
+                <small>Prioridade {{ priorityLabel[t.priority].toLowerCase() }}</small>
+              </div>
+              <span class="date">{{ t.due_date ? (t.due_date | date: 'dd/MM') : 'Sem data' }}</span>
+            </li>
+          } @empty {
+            <li class="none">Nenhuma tarefa em aberto.</li>
+          }
+        </ul>
+        <a class="more" routerLink="/tarefas">Ver todas as tarefas</a>
+      </div>
+    </section>
+  }
+}

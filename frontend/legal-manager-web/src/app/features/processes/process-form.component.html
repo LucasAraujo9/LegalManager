@@ -1,0 +1,93 @@
+<header class="head">
+  <a routerLink="/processos" class="back"><mat-icon class="material-icons-outlined">arrow_back</mat-icon> Processos</a>
+  <h1 class="lm-page-title">{{ isEdit ? 'Editar processo' : 'Novo processo' }}</h1>
+</header>
+
+@if (loading()) {
+  <div class="lm-card" role="status">Carregando…</div>
+} @else if (loadError()) {
+  <div class="lm-card state" role="alert">
+    <mat-icon class="material-icons-outlined err">error_outline</mat-icon>
+    <h2>Não foi possível carregar os dados</h2>
+    <p>{{ loadError() }}</p>
+    <a mat-stroked-button routerLink="/processos">Voltar à lista</a>
+  </div>
+} @else {
+  <form class="lm-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 class="section">Identificação</h2>
+    <div class="grid">
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>Título / descrição</mat-label>
+        <input matInput formControlName="title" maxlength="300" />
+        @if (form.controls.title.errors?.['required']) { <mat-error>Informe o título.</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Número CNJ (opcional)</mat-label>
+        <input matInput formControlName="cnj_number" placeholder="0000000-00.0000.0.00.0000" autocomplete="off" />
+        @if (form.controls.cnj_number.errors?.['cnj']) { <mat-error>Número CNJ inválido.</mat-error> }
+        @if (form.controls.cnj_number.errors?.['server']) { <mat-error>{{ form.controls.cnj_number.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Cliente</mat-label>
+        <mat-select formControlName="client_id">
+          @for (c of clients(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+        </mat-select>
+        @if (form.controls.client_id.errors?.['required']) { <mat-error>Selecione o cliente.</mat-error> }
+        @if (form.controls.client_id.errors?.['server']) { <mat-error>{{ form.controls.client_id.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Situação</mat-label>
+        <mat-select formControlName="status">
+          @for (s of statuses; track s) { <mat-option [value]="s">{{ statusLabel[s] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Advogado responsável</mat-label>
+        <mat-select formControlName="responsible_id">
+          <mat-option value="">Nenhum</mat-option>
+          @for (p of profiles(); track p.id) { <mat-option [value]="p.id">{{ p.full_name }}</mat-option> }
+        </mat-select>
+        @if (form.controls.responsible_id.errors?.['server']) { <mat-error>{{ form.controls.responsible_id.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Data de distribuição</mat-label>
+        <input matInput type="date" formControlName="distribution_date" />
+        @if (form.controls.distribution_date.errors?.['server']) { <mat-error>{{ form.controls.distribution_date.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+    </div>
+
+    <h2 class="section">Judicial</h2>
+    <div class="grid">
+      <mat-form-field appearance="outline"><mat-label>Tribunal</mat-label><input matInput formControlName="court" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Instância</mat-label><input matInput formControlName="instance" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Vara</mat-label><input matInput formControlName="court_division" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Comarca</mat-label><input matInput formControlName="district" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Área jurídica</mat-label><input matInput formControlName="legal_area" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Classe processual</mat-label><input matInput formControlName="case_class" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Assunto</mat-label><input matInput formControlName="subject" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Parte contrária</mat-label><input matInput formControlName="opposing_party" /></mat-form-field>
+    </div>
+
+    <h2 class="section">Observações</h2>
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Observações</mat-label>
+      <textarea matInput rows="4" formControlName="notes" maxlength="5000"></textarea>
+    </mat-form-field>
+
+    @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+
+    <div class="actions">
+      <a mat-button routerLink="/processos">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar' }}</button>
+    </div>
+  </form>
+
+  @if (id) {
+    <app-case-movements [caseId]="id" />
+  }
+}

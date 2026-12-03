@@ -1,0 +1,75 @@
+<header class="head">
+  <h1 class="lm-page-title">Configurações</h1>
+  <p class="lm-page-subtitle">Seu perfil, escritório e preferências</p>
+</header>
+
+@if (loading()) {
+  <div class="lm-card" role="status">Carregando…</div>
+} @else if (loadError()) {
+  <div class="lm-card state" role="alert">
+    <mat-icon class="material-icons-outlined err">error_outline</mat-icon>
+    <h2>Não foi possível carregar as configurações</h2>
+    <p>{{ loadError() }}</p>
+    <button mat-stroked-button (click)="load()">Tentar novamente</button>
+  </div>
+} @else {
+  @let d = data()!;
+
+  <form class="lm-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 class="section">Meu perfil</h2>
+    <div class="grid">
+      <mat-form-field appearance="outline">
+        <mat-label>E-mail</mat-label>
+        <input matInput [value]="d.user.email ?? ''" disabled />
+        <mat-hint>O e-mail é o login e não pode ser alterado aqui.</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Papel</mat-label>
+        <input matInput [value]="roleLabel[d.profile.role]" disabled />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Nome completo</mat-label>
+        <input matInput formControlName="full_name" maxlength="150" autocomplete="name" />
+        @if (form.controls.full_name.errors) { <mat-error>Informe o nome completo (mínimo 2 caracteres).</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Número da OAB</mat-label>
+        <input matInput formControlName="oab_number" maxlength="30" placeholder="Ex.: SP 123456" />
+      </mat-form-field>
+    </div>
+    @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+    <div class="actions">
+      <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">{{ saving() ? 'Salvando…' : 'Salvar perfil' }}</button>
+    </div>
+  </form>
+
+  <section class="lm-card">
+    <h2 class="section">Escritório</h2>
+    <p class="row"><span>Nome</span><strong>{{ d.office.name }}</strong></p>
+    <p class="hint">A edição dos dados do escritório e o convite de novos membros ainda não estão disponíveis.</p>
+
+    <h3 class="sub">Membros</h3>
+    <ul class="members">
+      @for (m of d.members; track m.id) {
+        <li>
+          <div>
+            <strong>{{ m.full_name || '(sem nome)' }}</strong>
+            @if (m.oab_number) { <small>OAB {{ m.oab_number }}</small> }
+          </div>
+          <span class="chip">{{ roleLabel[m.role] }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="lm-card">
+    <h2 class="section">Aparência</h2>
+    <div class="row">
+      <span>Tema atual: <strong>{{ theme.isDark() ? 'Escuro' : 'Claro' }}</strong></span>
+      <button mat-stroked-button type="button" (click)="theme.toggle()">
+        <mat-icon class="material-icons-outlined">{{ theme.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        Usar tema {{ theme.isDark() ? 'claro' : 'escuro' }}
+      </button>
+    </div>
+  </section>
+}

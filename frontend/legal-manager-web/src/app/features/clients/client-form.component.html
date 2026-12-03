@@ -1,0 +1,116 @@
+<header class="head">
+  <a routerLink="/clientes" class="back"><mat-icon class="material-icons-outlined">arrow_back</mat-icon> Clientes</a>
+  <h1 class="lm-page-title">{{ isEdit ? 'Editar cliente' : 'Novo cliente' }}</h1>
+</header>
+
+@if (loading()) {
+  <div class="lm-card" role="status">Carregando…</div>
+} @else if (loadError()) {
+  <div class="lm-card state" role="alert">
+    <mat-icon class="material-icons-outlined err">error_outline</mat-icon>
+    <h2>Não foi possível carregar o cliente</h2>
+    <p>{{ loadError() }}</p>
+    <a mat-stroked-button routerLink="/clientes">Voltar à lista</a>
+  </div>
+} @else {
+  <form class="lm-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 class="section">Dados principais</h2>
+    <div class="grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo de pessoa</mat-label>
+        <mat-select formControlName="person_type">
+          <mat-option value="fisica">Pessoa física</mat-option>
+          <mat-option value="juridica">Pessoa jurídica</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>{{ form.controls.person_type.value === 'juridica' ? 'Razão social' : 'Nome completo' }}</mat-label>
+        <input matInput formControlName="name" maxlength="200" />
+        @if (form.controls.name.errors?.['required']) { <mat-error>Informe o nome.</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ documentLabel }}</mat-label>
+        <input matInput formControlName="document" autocomplete="off" />
+        @if (form.controls.document.errors?.['cpf']) { <mat-error>CPF inválido.</mat-error> }
+        @if (form.controls.document.errors?.['cnpj']) { <mat-error>CNPJ inválido.</mat-error> }
+        @if (form.controls.document.errors?.['server']) { <mat-error>{{ form.controls.document.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>E-mail</mat-label>
+        <input matInput type="email" formControlName="email" />
+        @if (form.controls.email.errors?.['email']) { <mat-error>E-mail inválido.</mat-error> }
+        @if (form.controls.email.errors?.['server']) { <mat-error>{{ form.controls.email.errors?.['server'] }}</mat-error> }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Telefone</mat-label>
+        <input matInput formControlName="phone" maxlength="30" />
+      </mat-form-field>
+
+      @if (isEdit) {
+        <mat-form-field appearance="outline">
+          <mat-label>Situação</mat-label>
+          <mat-select formControlName="status">
+            <mat-option value="active">Ativo</mat-option>
+            <mat-option value="inactive">Inativo</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+
+    <h2 class="section">Endereço</h2>
+    <div class="grid" formGroupName="address">
+      <mat-form-field appearance="outline" class="wide"><mat-label>Logradouro</mat-label><input matInput formControlName="street" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Número</mat-label><input matInput formControlName="number" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Complemento</mat-label><input matInput formControlName="complement" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Bairro</mat-label><input matInput formControlName="district" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Cidade</mat-label><input matInput formControlName="city" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>UF</mat-label><input matInput formControlName="state" maxlength="2" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>CEP</mat-label><input matInput formControlName="zip" maxlength="10" /></mat-form-field>
+    </div>
+
+    <h2 class="section">Observações</h2>
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Observações</mat-label>
+      <textarea matInput rows="4" formControlName="notes" maxlength="5000"></textarea>
+    </mat-form-field>
+
+    @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+
+    <div class="actions">
+      <a mat-button routerLink="/clientes">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar' }}</button>
+    </div>
+  </form>
+
+  @if (isEdit) {
+    <section class="lm-card related">
+      <div class="related-head">
+        <h2 class="section">Processos do cliente</h2>
+        <a mat-stroked-button routerLink="/processos/novo" [queryParams]="{ cliente: id }">
+          <mat-icon class="material-icons-outlined">add</mat-icon> Novo processo
+        </a>
+      </div>
+      @if (cases() === null) {
+        <p class="muted" role="status">Carregando processos…</p>
+      } @else if (cases()!.length === 0) {
+        <p class="muted">Nenhum processo vinculado a este cliente.</p>
+      } @else {
+        <ul class="case-list">
+          @for (c of cases(); track c.id) {
+            <li>
+              <a [routerLink]="['/processos', c.id]">
+                <strong>{{ c.title }}</strong>
+                <small>{{ c.cnj_number || 'Sem número CNJ' }}</small>
+              </a>
+              <span class="chip">{{ caseLabel[c.status] }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+}

@@ -1,0 +1,113 @@
+<header class="head">
+  <div>
+    <h1 class="lm-page-title">Documentos</h1>
+    <p class="lm-page-subtitle">Arquivos de clientes e processos</p>
+  </div>
+</header>
+
+<section class="lm-card upload">
+  <h2>Enviar documento</h2>
+  <div class="row">
+    <label>
+      <span>Cliente</span>
+      <select [ngModel]="uploadClient()" (ngModelChange)="onUploadClient($event)" aria-label="Cliente do documento">
+        <option value="">Selecione…</option>
+        @for (c of clients(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+      </select>
+    </label>
+    <label>
+      <span>Processo (opcional)</span>
+      <select [ngModel]="uploadCase()" (ngModelChange)="onUploadCase($event)" aria-label="Processo do documento">
+        <option value="">Nenhum</option>
+        @for (p of casesOfClient(); track p.id) { <option [value]="p.id">{{ p.title }}{{ p.cnj_number ? ' · ' + p.cnj_number : '' }}</option> }
+      </select>
+    </label>
+    <label class="file">
+      <span>Arquivo (máx. 10 MB)</span>
+      <input #fileInput type="file" [accept]="accept" (change)="onFile($event)" aria-label="Arquivo" />
+    </label>
+    <button mat-flat-button type="button" [disabled]="!canUpload()" (click)="upload(fileInput)">
+      <mat-icon class="material-icons-outlined">upload</mat-icon> {{ uploading() ? 'Enviando…' : 'Enviar' }}
+    </button>
+  </div>
+  @if (uploadError()) { <p class="error" role="alert">{{ uploadError() }}</p> }
+  <p class="hint">Aceitos: PDF, Word, Excel, OpenDocument, CSV, TXT, RTF e imagens (JPG, PNG, WEBP). Os arquivos ficam em armazenamento privado.</p>
+</section>
+
+<section class="lm-card">
+  <div class="filters">
+    <label class="search">
+      <mat-icon class="material-icons-outlined">search</mat-icon>
+      <input type="search" placeholder="Buscar por nome do arquivo" aria-label="Buscar documentos" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+    </label>
+    <select aria-label="Filtrar por cliente" [ngModel]="filterClient()" (ngModelChange)="onFilterClient($event)">
+      <option value="">Todos os clientes</option>
+      @for (c of clients(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+    </select>
+  </div>
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <div class="skeletons" role="status" aria-label="Carregando documentos">
+        @for (i of [1, 2, 3, 4]; track i) { <div class="sk"></div> }
+      </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <mat-icon class="material-icons-outlined err">error_outline</mat-icon>
+        <h2>Não foi possível carregar os documentos</h2>
+        <p>{{ $any(state()).message }}</p>
+        <button mat-stroked-button (click)="reload()">Tentar novamente</button>
+      </div>
+    }
+    @case ('ready') {
+      @let p = ready()!;
+      @if (p.items.length === 0) {
+        <div class="state">
+          <mat-icon class="material-icons-outlined">folder_open</mat-icon>
+          <h2>Nenhum documento encontrado</h2>
+          <p>Envie o primeiro arquivo no formulário acima.</p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Arquivo</th><th>Cliente</th><th>Processo</th><th>Tamanho</th><th>Enviado em</th><th class="actions"></th></tr>
+            </thead>
+            <tbody>
+              @for (d of p.items; track d.id) {
+                <tr>
+                  <td data-label="Arquivo"><span class="name">{{ d.file_name }}</span></td>
+                  <td data-label="Cliente">{{ d.client_name || '—' }}</td>
+                  <td data-label="Processo">{{ d.case_title || '—' }}</td>
+                  <td data-label="Tamanho">{{ formatSize(d.size_bytes) }}</td>
+                  <td data-label="Enviado em">{{ d.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="actions">
+                    <button mat-icon-button (click)="download(d)" aria-label="Baixar" title="Baixar">
+                      <mat-icon class="material-icons-outlined">download</mat-icon>
+                    </button>
+                    <button mat-icon-button (click)="remove(d)" aria-label="Excluir" title="Excluir">
+                      <mat-icon class="material-icons-outlined">delete</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (pageInfo(); as info) {
+          <div class="pager">
+            <span>{{ info.from }}–{{ info.to }} de {{ info.total }}</span>
+            <button mat-icon-button [disabled]="page() === 1" (click)="go(-1)" aria-label="Página anterior">
+              <mat-icon class="material-icons-outlined">chevron_left</mat-icon>
+            </button>
+            <button mat-icon-button [disabled]="info.last" (click)="go(1)" aria-label="Próxima página">
+              <mat-icon class="material-icons-outlined">chevron_right</mat-icon>
+            </button>
+          </div>
+        }
+      }
+    }
+  }
+</section>

@@ -1,0 +1,119 @@
+<header class="head">
+  <div>
+    <h1 class="lm-page-title">Prazos</h1>
+    <p class="lm-page-subtitle">Prazos internos e processuais</p>
+  </div>
+  <a mat-flat-button routerLink="/prazos/novo">
+    <mat-icon class="material-icons-outlined">add</mat-icon> Novo prazo
+  </a>
+</header>
+
+<p class="notice" role="note">
+  <mat-icon class="material-icons-outlined">info</mat-icon>
+  As datas de vencimento são informadas por você. O sistema <strong>não calcula</strong> prazos processuais; confira sempre a contagem, os feriados e as suspensões aplicáveis.
+</p>
+
+<section class="lm-card">
+  <div class="tabs" role="tablist" aria-label="Visão dos prazos">
+    @for (t of tabs; track t.label) {
+      <button type="button" role="tab" [attr.aria-selected]="view() === t.value" [class.active]="view() === t.value" (click)="setView(t.value)">
+        {{ t.label }}
+      </button>
+    }
+  </div>
+
+  <div class="filters">
+    <label class="search">
+      <mat-icon class="material-icons-outlined">search</mat-icon>
+      <input type="search" placeholder="Buscar por descrição" aria-label="Buscar prazos" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+    </label>
+    <select aria-label="Filtrar por tipo" [ngModel]="kind()" (ngModelChange)="onKind($event)">
+      <option value="">Todos os tipos</option>
+      @for (k of kinds; track k) { <option [value]="k">{{ kindLabel[k] }}</option> }
+    </select>
+  </div>
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <div class="skeletons" role="status" aria-label="Carregando prazos">
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="sk"></div> }
+      </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <mat-icon class="material-icons-outlined err">error_outline</mat-icon>
+        <h2>Não foi possível carregar os prazos</h2>
+        <p>{{ $any(state()).message }}</p>
+        <button mat-stroked-button (click)="reload()">Tentar novamente</button>
+      </div>
+    }
+    @case ('ready') {
+      @let p = ready()!;
+      @if (p.items.length === 0) {
+        <div class="state">
+          <mat-icon class="material-icons-outlined">event_available</mat-icon>
+          <h2>{{ view() === 'overdue' ? 'Nenhum prazo vencido' : 'Nenhum prazo encontrado' }}</h2>
+          <p>{{ view() === 'overdue' ? 'Tudo em dia por aqui.' : 'Ajuste os filtros ou cadastre um novo prazo.' }}</p>
+          <a mat-flat-button routerLink="/prazos/novo">Novo prazo</a>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Prazo</th><th>Tipo</th><th>Vencimento</th><th>Responsável</th><th class="actions"></th></tr>
+            </thead>
+            <tbody>
+              @for (d of p.items; track d.id) {
+                <tr [class.done]="d.status === 'done'">
+                  <td data-label="Prazo">
+                    <a class="name" [routerLink]="['/prazos', d.id]">{{ d.description }}</a>
+                    @if (d.case_title) { <small>{{ d.case_title }}{{ d.case_cnj_number ? ' · ' + d.case_cnj_number : '' }}</small> }
+                  </td>
+                  <td data-label="Tipo"><span class="chip" [attr.data-kind]="d.kind">{{ kindLabel[d.kind] }}</span></td>
+                  <td data-label="Vencimento">
+                    <span [class.overdue]="isOverdue(d)" [class.soon]="isSoon(d)">{{ d.due_date | date: 'dd/MM/yyyy' }}</span>
+                    @if (d.status === 'pending') {
+                      <small [class.overdue]="isOverdue(d)" [class.soon]="isSoon(d)">{{ dueLabel(d.due_date) }}</small>
+                    } @else {
+                      <small>Cumprido{{ d.completed_at ? ' em ' + (d.completed_at | date: 'dd/MM/yyyy') : '' }}</small>
+                    }
+                  </td>
+                  <td data-label="Responsável">{{ d.assignee_name || '—' }}</td>
+                  <td class="actions">
+                    @if (d.status === 'pending') {
+                      <button mat-icon-button (click)="changeStatus(d, 'done')" aria-label="Marcar como cumprido" title="Marcar como cumprido">
+                        <mat-icon class="material-icons-outlined">check_circle</mat-icon>
+                      </button>
+                    } @else {
+                      <button mat-icon-button (click)="changeStatus(d, 'pending')" aria-label="Reabrir" title="Reabrir">
+                        <mat-icon class="material-icons-outlined">undo</mat-icon>
+                      </button>
+                    }
+                    <a mat-icon-button [routerLink]="['/prazos', d.id]" aria-label="Editar" title="Editar">
+                      <mat-icon class="material-icons-outlined">edit</mat-icon>
+                    </a>
+                    <button mat-icon-button (click)="remove(d)" aria-label="Excluir" title="Excluir">
+                      <mat-icon class="material-icons-outlined">delete</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (pageInfo(); as info) {
+          <div class="pager">
+            <span>{{ info.from }}–{{ info.to }} de {{ info.total }}</span>
+            <button mat-icon-button [disabled]="page() === 1" (click)="go(-1)" aria-label="Página anterior">
+              <mat-icon class="material-icons-outlined">chevron_left</mat-icon>
+            </button>
+            <button mat-icon-button [disabled]="info.last" (click)="go(1)" aria-label="Próxima página">
+              <mat-icon class="material-icons-outlined">chevron_right</mat-icon>
+            </button>
+          </div>
+        }
+      }
+    }
+  }
+</section>

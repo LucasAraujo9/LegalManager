@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "legal-manager-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // Valores PÚBLICOS. Ajuste após criar o projeto Supabase.
+    "SUPABASE_URL": "https://qxigsokkmzwcunxiajwk.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_yFQUKreeaD2xQdSYeYAMUA_mKsBOV-W",
+    "ALLOWED_ORIGINS": "http://localhost:4200",
+    // Swagger em /docs. TROCAR PARA "false" ao publicar em produção.
+    "ENABLE_DOCS": "true"
+  }
+  // SEGREDOS (nunca aqui): defina com `wrangler secret put <NOME>`
+  //   SUPABASE_JWT_SECRET  (opcional; só para projetos com chave HS256 legada)
+}
