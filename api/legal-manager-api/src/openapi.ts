@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { changePasswordSchema, loginSchema, refreshSchema } from './validators/auth';
 import { createCaseSchema, updateCaseSchema } from './validators/cases';
 import { createClientSchema, updateClientSchema } from './validators/clients';
 import { createDeadlineSchema, updateDeadlineSchema } from './validators/deadlines';
@@ -32,7 +33,7 @@ export function buildOpenApi() {
       description:
         'API REST do LegalManager. Para testar rotas protegidas: gere o token (scripts/get-token.ps1), clique em **Authorize** e cole apenas o token.',
     },
-    tags: [{ name: 'Sistema' }, { name: 'Clientes' }, { name: 'Processos' }, { name: 'Movimentações' }, { name: 'Tarefas' }, { name: 'Prazos' }, { name: 'Documentos' }, { name: 'Dashboard' }, { name: 'Configurações' }],
+    tags: [{ name: 'Sistema' }, { name: 'Autenticação' }, { name: 'Clientes' }, { name: 'Processos' }, { name: 'Movimentações' }, { name: 'Tarefas' }, { name: 'Prazos' }, { name: 'Documentos' }, { name: 'Dashboard' }, { name: 'Configurações' }],
     components: {
       securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
       schemas: {
@@ -216,6 +217,44 @@ export function buildOpenApi() {
         delete: {
           tags: ['Prazos'], summary: 'Exclui (soft delete)', security: secured, parameters: [idParam],
           responses: { 204: { description: 'Excluído' }, 404: err('Não encontrado'), 401: commonErrors[401] },
+        },
+      },
+      '/api/v1/auth/login': {
+        post: {
+          tags: ['Autenticação'], summary: 'Login com e-mail e senha (autenticação própria). Devolve access_token (15 min) e refresh_token (30 dias, uso único)',
+          requestBody: body(loginSchema),
+          responses: {
+            200: { description: '{ access_token, refresh_token, token_type, expires_in, user }' },
+            401: err('E-mail ou senha inválidos'), 403: err('Usuário desativado'),
+            422: err('Dados inválidos'), 429: err('Conta bloqueada por tentativas incorretas (15 min)'), 503: err('Autenticação própria não configurada'),
+          },
+        },
+      },
+      '/api/v1/auth/refresh': {
+        post: {
+          tags: ['Autenticação'], summary: 'Renova a sessão. O refresh_token enviado é invalidado e um novo é devolvido',
+          requestBody: body(refreshSchema),
+          responses: { 200: { description: 'Nova sessão' }, 401: err('Sessão inválida ou expirada'), 422: err('Dados inválidos') },
+        },
+      },
+      '/api/v1/auth/logout': {
+        post: {
+          tags: ['Autenticação'], summary: 'Encerra a sessão (revoga o refresh_token). Idempotente',
+          requestBody: body(refreshSchema),
+          responses: { 204: { description: 'Sessão encerrada' }, 422: err('Dados inválidos') },
+        },
+      },
+      '/api/v1/auth/me': {
+        get: {
+          tags: ['Autenticação'], summary: 'Usuário logado (exige o access_token PRÓPRIO, não o do Supabase)', security: secured,
+          responses: { 200: { description: '{ user }' }, 401: commonErrors[401] },
+        },
+      },
+      '/api/v1/auth/change-password': {
+        post: {
+          tags: ['Autenticação'], summary: 'Troca a própria senha (exige a senha atual). Encerra as outras sessões e devolve uma nova', security: secured,
+          requestBody: body(changePasswordSchema),
+          responses: { 200: { description: 'Nova sessão' }, ...commonErrors, 429: err('Conta bloqueada por tentativas incorretas') },
         },
       },
       '/api/v1/settings': {

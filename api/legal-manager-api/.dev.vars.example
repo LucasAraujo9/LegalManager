@@ -3,3 +3,10 @@ SUPABASE_URL=https://SEU-PROJETO.supabase.co
 SUPABASE_ANON_KEY=SUBSTITUIR
 ALLOWED_ORIGINS=http://localhost:4200
 # SUPABASE_JWT_SECRET=  (apenas se o projeto usar chave HS256 legada)
+
+# --- Autenticação própria (feat-1). Sem estes dois, /api/v1/auth/* responde 503. ---
+# service_role: Supabase > Project Settings > API Keys. NUNCA no frontend, nunca no git, nunca no chat.
+SUPABASE_SERVICE_ROLE_KEY=SUBSTITUIR
+# Segredo que assina os tokens de acesso (mín. 32 caracteres). Gere com:
+#   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+AUTH_JWT_SECRET=SUBSTITUIR
