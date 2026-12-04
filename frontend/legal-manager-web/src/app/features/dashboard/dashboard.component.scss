@@ -1,0 +1,38 @@
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
+
+.stats { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin-bottom: 24px; }
+
+.charts { display: grid; gap: 16px; grid-template-columns: 2fr 1fr; margin-bottom: 24px; }
+.lists { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+.card-title { font-size: 1rem; font-weight: 600; margin-bottom: 16px; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--lm-border); }
+.list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.list li:first-child { padding-top: 0; }
+.main { display: flex; flex-direction: column; min-width: 0; }
+.main strong { font-size: 0.9rem; font-weight: 600; }
+.main small { color: var(--lm-muted); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.date { color: var(--lm-muted); font-size: 0.8rem; white-space: nowrap; }
+.none { color: var(--lm-muted); justify-content: center !important; }
+
+.chip { font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: var(--lm-primary-soft); color: var(--lm-primary); }
+.chip.danger { background: color-mix(in srgb, var(--lm-danger) 14%, transparent); color: var(--lm-danger); }
+
+.skeleton { height: 96px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .5; } }
+
+.state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 48px 20px; gap: 8px; }
+.state.error mat-icon { color: var(--lm-danger); font-size: 40px; width: 40px; height: 40px; }
+.state p { color: var(--lm-muted); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 959px) {
+  .charts { grid-template-columns: 1fr; }
+}
+
+.empty { color: var(--lm-muted); text-align: center; padding: 48px 0; }
+.main a { color: inherit; &:hover strong { color: var(--lm-primary); } }
+.more { display: inline-block; margin-top: 12px; font-size: 0.85rem; color: var(--lm-primary); }
