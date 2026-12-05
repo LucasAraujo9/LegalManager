@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { authRoutes } from './routes/auth';
 import { casesRoutes } from './routes/cases';
 import { clientsRoutes } from './routes/clients';
+import { membersRoutes } from './routes/members';
 import { movementsRoutes } from './routes/movements';
 import { profilesRoutes } from './routes/profiles';
 import { tasksRoutes } from './routes/tasks';
@@ -45,6 +46,7 @@ export function createApp() {
   api.route('/cases', casesRoutes);
   api.route('/cases/:caseId/movements', movementsRoutes);
   api.route('/profiles', profilesRoutes);
+  api.route('/members', membersRoutes);
   api.route('/tasks', tasksRoutes);
   api.route('/documents', documentsRoutes);
   api.route('/dashboard', dashboardRoutes);

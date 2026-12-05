@@ -124,7 +124,7 @@ describe('API /auth (autenticação própria)', () => {
 
   it('token do Supabase NÃO vale nas rotas próprias nem nas de negócio (feat-2)', async () => {
     const supa = await token();
-    for (const path of ['/api/v1/auth/me', '/api/v1/clients', '/api/v1/dashboard', '/api/v1/settings', '/api/v1/profiles']) {
+    for (const path of ['/api/v1/auth/me', '/api/v1/clients', '/api/v1/dashboard', '/api/v1/settings', '/api/v1/profiles', '/api/v1/members']) {
       const res = await app.request(path, { headers: { Authorization: `Bearer ${supa}` } }, authEnv);
       expect(res.status, path).toBe(401);
     }
