@@ -4,6 +4,7 @@ import { createCaseSchema, updateCaseSchema } from './validators/cases';
 import { createClientSchema, updateClientSchema } from './validators/clients';
 import { createDeadlineSchema, updateDeadlineSchema } from './validators/deadlines';
 import { createMovementSchema, updateMovementSchema } from './validators/movements';
+import { createMemberSchema, resetPasswordSchema, updateMemberSchema } from './validators/members';
 import { updateProfileSchema } from './validators/settings';
 import { createTaskSchema, updateTaskSchema } from './validators/tasks';
 
@@ -33,7 +34,7 @@ export function buildOpenApi() {
       description:
         'API REST do LegalManager. Para testar rotas protegidas: execute **POST /api/v1/auth/login** abaixo, copie o access_token (vale 15 min), clique em **Authorize** e cole apenas o token. Todas as rotas de negócio usam o token PRÓPRIO e só enxergam dados do escritório do usuário.',
     },
-    tags: [{ name: 'Sistema' }, { name: 'Autenticação' }, { name: 'Clientes' }, { name: 'Processos' }, { name: 'Movimentações' }, { name: 'Tarefas' }, { name: 'Prazos' }, { name: 'Documentos' }, { name: 'Dashboard' }, { name: 'Configurações' }],
+    tags: [{ name: 'Sistema' }, { name: 'Autenticação' }, { name: 'Clientes' }, { name: 'Processos' }, { name: 'Movimentações' }, { name: 'Tarefas' }, { name: 'Prazos' }, { name: 'Documentos' }, { name: 'Dashboard' }, { name: 'Configurações' }, { name: 'Membros' }],
     components: {
       securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
       schemas: {
@@ -255,6 +256,44 @@ export function buildOpenApi() {
           tags: ['Autenticação'], summary: 'Troca a própria senha (exige a senha atual). Encerra as outras sessões e devolve uma nova', security: secured,
           requestBody: body(changePasswordSchema),
           responses: { 200: { description: 'Nova sessão' }, ...commonErrors, 429: err('Conta bloqueada por tentativas incorretas') },
+        },
+      },
+      '/api/v1/members': {
+        get: {
+          tags: ['Membros'], summary: 'Lista os membros do escritório (inclui desativados). Somente admin', security: secured,
+          responses: { 200: { description: '{ items }' }, 403: err('Não é administrador'), 401: commonErrors[401] },
+        },
+        post: {
+          tags: ['Membros'], summary: 'Cria um membro com senha temporária (ele terá de trocá-la no 1º acesso). Somente admin',
+          security: secured, requestBody: body(createMemberSchema),
+          responses: { 201: { description: 'Criado' }, 403: err('Não é administrador'), 409: err('E-mail já em uso'), ...commonErrors },
+        },
+      },
+      '/api/v1/members/{id}': {
+        patch: {
+          tags: ['Membros'], summary: 'Altera nome, OAB e cargo. Não é possível mudar o próprio cargo nem rebaixar o último admin',
+          security: secured, parameters: [idParam], requestBody: body(updateMemberSchema),
+          responses: { 200: { description: 'Atualizado' }, 403: err('Não é administrador'), 404: err('Não encontrado'), ...commonErrors },
+        },
+      },
+      '/api/v1/members/{id}/deactivate': {
+        post: {
+          tags: ['Membros'], summary: 'Desativa o membro e encerra as sessões dele. Não vale para si mesmo nem para o último admin',
+          security: secured, parameters: [idParam],
+          responses: { 200: { description: 'Desativado' }, 403: err('Não é administrador'), 404: err('Não encontrado'), 422: err('Regra violada'), 401: commonErrors[401] },
+        },
+      },
+      '/api/v1/members/{id}/reactivate': {
+        post: {
+          tags: ['Membros'], summary: 'Reativa o membro', security: secured, parameters: [idParam],
+          responses: { 200: { description: 'Reativado' }, 403: err('Não é administrador'), 404: err('Não encontrado'), 401: commonErrors[401] },
+        },
+      },
+      '/api/v1/members/{id}/reset-password': {
+        post: {
+          tags: ['Membros'], summary: 'Define senha temporária (esqueci a senha). Encerra as sessões, destrava a conta e exige troca no próximo acesso. Não vale para si mesmo',
+          security: secured, parameters: [idParam], requestBody: body(resetPasswordSchema),
+          responses: { 204: { description: 'Senha definida' }, 403: err('Não é administrador'), 404: err('Não encontrado'), ...commonErrors },
         },
       },
       '/api/v1/settings': {

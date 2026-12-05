@@ -40,6 +40,21 @@ Por isso o isolamento é garantido na API, em um único lugar: `src/lib/office-s
 - O token vale por 15 min: um usuário desativado pode continuar usando o token já emitido até ele expirar.
 - **Não faça deploy da feat-2 antes da feat-4** (o frontend ainda faz login no Supabase e quebraria).
 
+### Gestão de membros (feat-3)
+Rotas `/api/v1/members`, **somente para admin** (o cargo é conferido no banco a cada chamada, não no token):
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/members` | lista membros do escritório, inclusive desativados |
+| POST | `/members` | cria membro com `temporary_password` (ele troca no 1º acesso) |
+| PATCH | `/members/:id` | nome, OAB e cargo |
+| POST | `/members/:id/deactivate` / `reactivate` | desativa (encerra as sessões) / reativa |
+| POST | `/members/:id/reset-password` | senha temporária (esqueci a senha); encerra sessões e destrava a conta |
+
+Regras: ninguém desativa nem muda o próprio cargo; o escritório sempre mantém ao menos um admin ativo;
+o admin troca a própria senha em `/auth/change-password`. Senhas nunca vão para a auditoria (`audit_logs`).
+Limite conhecido: `must_change_password` é só um aviso na resposta do login; a tela da feat-4 deve forçar a troca.
+Não há migration nova na feat-3.
+
 ### Criar o primeiro usuário (até existir a tela de membros)
 1. `node scripts/hash-password.ts` (pede a senha sem mostrar) e copie o hash impresso.
 2. No SQL Editor do Supabase, após rodar a migration 0004 (veja `database/README.md`).

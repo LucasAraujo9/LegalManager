@@ -5,6 +5,7 @@ import { ClientsRepository } from '../repositories/clients.repository';
 import { DashboardRepository } from '../repositories/dashboard.repository';
 import { DeadlinesRepository } from '../repositories/deadlines.repository';
 import { DocumentsRepository } from '../repositories/documents.repository';
+import { MembersRepository } from '../repositories/members.repository';
 import { MovementsRepository } from '../repositories/movements.repository';
 import { SettingsRepository } from '../repositories/settings.repository';
 import { TasksRepository } from '../repositories/tasks.repository';
@@ -64,6 +65,21 @@ describe('OfficeScope', () => {
     expect(insertPayload(calls[0]!)).toMatchObject({ name: 'x', office_id: OFFICE, created_by: USER });
   });
 
+  it('insert em users grava office_id mas não envia created_by (a tabela não tem essa coluna)', async () => {
+    const { client, calls } = recordingClient();
+    await new OfficeScope(client, OFFICE, USER).from('users').insert({ email: 'a@b.com', office_id: 'office-B' });
+    const payload = insertPayload(calls[0]!)!;
+    expect(payload['office_id']).toBe(OFFICE);
+    expect('created_by' in payload).toBe(false);
+  });
+
+  it('revokeUserSessions só mexe em refresh_tokens depois de confirmar o usuário no escritório', async () => {
+    const { client, calls } = recordingClient();
+    await new OfficeScope(client, OFFICE, USER).revokeUserSessions('u1', 'agora');
+    expect(calls.map((c) => c.table)).toEqual(['users', 'refresh_tokens']);
+    expect(hasOfficeFilter(calls[0]!)).toBe(true);
+  });
+
   it('update não consegue mover o registro para outro escritório', async () => {
     const { client, calls } = recordingClient();
     await new OfficeScope(client, OFFICE, USER).from('clients').update({ office_id: 'office-B', name: 'x' });
@@ -87,6 +103,7 @@ describe('isolamento entre escritórios: nenhum repositório consulta sem escopo
     ['documents', (s) => new DocumentsRepository(s)],
     ['dashboard', (s) => new DashboardRepository(s)],
     ['settings', (s) => new SettingsRepository(s)],
+    ['members', (s) => new MembersRepository(s)],
   ];
 
   it.each(repos)('%s', async (_name, make) => {
@@ -105,10 +122,16 @@ describe('isolamento entre escritórios: nenhum repositório consulta sem escopo
     }
 
     expect(calls.length).toBeGreaterThan(0);
-    for (const c of calls) {
+    calls.forEach((c, i) => {
       const insert = insertPayload(c);
-      const ok = c.table === 'offices' ? c.chain.some((x) => x.method === 'eq' && x.args[0] === 'id' && x.args[1] === OFFICE) : insert ? insert['office_id'] === OFFICE : hasOfficeFilter(c);
+      // refresh_tokens não tem office_id: só vale se o usuário foi conferido ANTES, com o filtro de escritório
+      const sessionsOk = () =>
+        c.chain.some((x) => x.method === 'eq' && x.args[0] === 'user_id') &&
+        calls.slice(0, i).some((p) => p.table === 'users' && hasOfficeFilter(p));
+      const ok = c.table === 'offices' ? c.chain.some((x) => x.method === 'eq' && x.args[0] === 'id' && x.args[1] === OFFICE)
+        : c.table === 'refresh_tokens' ? sessionsOk()
+        : insert ? insert['office_id'] === OFFICE : hasOfficeFilter(c);
       expect(ok, `${_name}: consulta em "${c.table}" sem escopo de escritório`).toBe(true);
-    }
+    });
   });
 });
