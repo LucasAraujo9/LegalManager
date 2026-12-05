@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { AppBindings } from '../lib/env';
-import { createAuditWriter } from '../lib/audit';
-import { createUserClient } from '../lib/supabase';
+import { requestContext } from '../lib/request-context';
 import { validate } from '../middlewares/validate';
 import { CasesRepository } from '../repositories/cases.repository';
 import { CasesService } from '../services/cases.service';
@@ -11,8 +10,8 @@ import { idParamSchema } from '../validators/clients';
 export const casesRoutes = new Hono<AppBindings>();
 
 casesRoutes.use('*', async (c, next) => {
-  const sb = createUserClient(c.env, c.get('accessToken'));
-  c.set('cases', new CasesService(new CasesRepository(sb), createAuditWriter(sb), c.get('user').id));
+  const { scope, audit, user } = requestContext(c);
+  c.set('cases', new CasesService(new CasesRepository(scope), audit, user.id));
   await next();
 });
 

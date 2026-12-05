@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { OfficeScope } from '../lib/office-scope';
 import { toAppError } from '../lib/db-error';
 import type { CreateClientInput, ListClientsQuery, UpdateClientInput } from '../validators/clients';
 
@@ -38,7 +38,7 @@ export interface ClientsRepo {
 const safeTerm = (s: string) => s.replace(/[,()%*\\"']/g, ' ').trim();
 
 export class ClientsRepository implements ClientsRepo {
-  constructor(private readonly sb: SupabaseClient) {}
+  constructor(private readonly sb: OfficeScope) {}
 
   async list(q: ListClientsQuery): Promise<Page<ClientRecord>> {
     const from = (q.page - 1) * q.pageSize;

@@ -31,7 +31,7 @@ export function buildOpenApi() {
       title: 'LegalManager API',
       version: '0.1.0',
       description:
-        'API REST do LegalManager. Para testar rotas protegidas: gere o token (scripts/get-token.ps1), clique em **Authorize** e cole apenas o token.',
+        'API REST do LegalManager. Para testar rotas protegidas: execute **POST /api/v1/auth/login** abaixo, copie o access_token (vale 15 min), clique em **Authorize** e cole apenas o token. Todas as rotas de negócio usam o token PRÓPRIO e só enxergam dados do escritório do usuário.',
     },
     tags: [{ name: 'Sistema' }, { name: 'Autenticação' }, { name: 'Clientes' }, { name: 'Processos' }, { name: 'Movimentações' }, { name: 'Tarefas' }, { name: 'Prazos' }, { name: 'Documentos' }, { name: 'Dashboard' }, { name: 'Configurações' }],
     components: {

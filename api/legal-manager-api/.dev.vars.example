@@ -2,6 +2,8 @@
 SUPABASE_URL=https://SEU-PROJETO.supabase.co
 SUPABASE_ANON_KEY=SUBSTITUIR
 ALLOWED_ORIGINS=http://localhost:4200
+# Swagger em /docs (só local). Com .dev.vars presente, o wrangler NÃO lê as "vars" do wrangler.jsonc.
+ENABLE_DOCS=true
 # SUPABASE_JWT_SECRET=  (apenas se o projeto usar chave HS256 legada)
 
 # --- Autenticação própria (feat-1). Sem estes dois, /api/v1/auth/* responde 503. ---

@@ -12,6 +12,10 @@ Migrations SQL versionadas, aplicadas **manualmente** no SQL Editor do Supabase,
 
 | `migrations/0004_users_auth.sql` | Autenticação própria (feat-1): enum `user_role`, `users`, `refresh_tokens`. Só a API (service_role) acessa; nada existente é alterado |
 
+| `migrations/0005_users_as_owner_of_records.sql` | feat-2: copia `profiles` para `users` (mesmo id, senha inválida até ser definida) e aponta `created_by`, `responsible_id`, `assignee_id` e `audit_logs.user_id` para `users`. Transação única; para se houver e-mail duplicado |
+
+| `migrations/0006_service_role_grants.sql` | feat-2: GRANTs das tabelas de negócio para `service_role` (a API passou a usá-la; sem isto dá 403 "Acesso negado.") |
+
 ### Criar o primeiro usuário da autenticação própria (feat-1)
 Gere o hash com `node scripts/hash-password.ts` (na pasta `api/legal-manager-api`) e rode:
 ```sql

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { OfficeScope } from '../lib/office-scope';
 import { toAppError } from '../lib/db-error';
 import { AppError } from '../lib/errors';
 import type { ListDocumentsQuery } from '../validators/documents-files';
@@ -77,7 +78,7 @@ export class SupabaseFileStorage implements FileStorage {
 }
 
 export class DocumentsRepository implements DocumentsRepo {
-  constructor(private readonly sb: SupabaseClient) {}
+  constructor(private readonly sb: OfficeScope) {}
 
   async list(q: ListDocumentsQuery): Promise<Page<DocumentRecord>> {
     const from = (q.page - 1) * q.pageSize;
@@ -116,11 +117,9 @@ export class DocumentsRepository implements DocumentsRepo {
     return (data?.length ?? 0) > 0;
   }
 
+  /** Escritório do usuário autenticado (vem do token, não de consulta ao banco). */
   async officeId(): Promise<string> {
-    const { data, error } = await this.sb.rpc('current_office_id');
-    if (error) throw toAppError(error);
-    if (typeof data !== 'string') throw new AppError(403, 'forbidden', 'Usuário sem escritório associado.');
-    return data;
+    return this.sb.officeId;
   }
 
   async clientExists(id: string): Promise<boolean> {

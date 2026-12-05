@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { OfficeScope } from '../lib/office-scope';
 import { toAppError } from '../lib/db-error';
 
 export interface RecentMovementRow {
@@ -48,7 +48,7 @@ export interface DashboardRepo {
 const ROW_CAP = 5000;
 
 export class DashboardRepository implements DashboardRepo {
-  constructor(private readonly sb: SupabaseClient) {}
+  constructor(private readonly sb: OfficeScope) {}
 
   async countCases(status?: string): Promise<number> {
     let q = this.sb.from('legal_cases').select('id', { count: 'exact', head: true }).is('deleted_at', null);

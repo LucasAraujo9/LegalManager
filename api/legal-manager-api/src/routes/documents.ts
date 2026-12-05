@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { createAuditWriter } from '../lib/audit';
 import { AppError } from '../lib/errors';
 import type { AppBindings } from '../lib/env';
-import { createUserClient } from '../lib/supabase';
+import { requestContext } from '../lib/request-context';
+import { createServiceClient } from '../lib/supabase';
 import { validate } from '../middlewares/validate';
 import { DocumentsRepository, SupabaseFileStorage } from '../repositories/documents.repository';
 import { DocumentsService } from '../services/documents.service';
@@ -13,8 +13,9 @@ import { listDocumentsQuerySchema, MAX_FILE_BYTES, uploadFieldsSchema } from '..
 export const documentsRoutes = new Hono<AppBindings>();
 
 documentsRoutes.use('*', async (c, next) => {
-  const sb = createUserClient(c.env, c.get('accessToken'));
-  c.set('documents', new DocumentsService(new DocumentsRepository(sb), new SupabaseFileStorage(sb), createAuditWriter(sb), c.get('user').id));
+  const { scope, audit, user } = requestContext(c);
+  // O Storage usa o cliente de serviço; os caminhos só vêm de registros já filtrados por escritório.
+  c.set('documents', new DocumentsService(new DocumentsRepository(scope), new SupabaseFileStorage(createServiceClient(c.env)), audit, user.id));
   await next();
 });
 

@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { AppBindings } from '../lib/env';
-import { createAuditWriter } from '../lib/audit';
-import { createUserClient } from '../lib/supabase';
+import { requestContext } from '../lib/request-context';
 import { validate } from '../middlewares/validate';
 import { TasksRepository } from '../repositories/tasks.repository';
 import { TasksService } from '../services/tasks.service';
@@ -11,8 +10,8 @@ import { createTaskSchema, listTasksQuerySchema, updateTaskSchema } from '../val
 export const tasksRoutes = new Hono<AppBindings>();
 
 tasksRoutes.use('*', async (c, next) => {
-  const sb = createUserClient(c.env, c.get('accessToken'));
-  c.set('tasks', new TasksService(new TasksRepository(sb), createAuditWriter(sb), c.get('user').id));
+  const { scope, audit, user } = requestContext(c);
+  c.set('tasks', new TasksService(new TasksRepository(scope), audit, user.id));
   await next();
 });
 

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { OfficeScope } from '../lib/office-scope';
 import { addDays } from '../lib/dates';
 import { toAppError } from '../lib/db-error';
 import type { CreateDeadlineInput, ListDeadlinesQuery, UpdateDeadlineInput } from '../validators/deadlines';
@@ -39,7 +39,7 @@ export interface DeadlinesRepo {
 const safeTerm = (s: string) => s.replace(/[,()%*\\"']/g, ' ').trim();
 
 export class DeadlinesRepository implements DeadlinesRepo {
-  constructor(private readonly sb: SupabaseClient) {}
+  constructor(private readonly sb: OfficeScope) {}
 
   async list(q: ListDeadlinesQuery, today: string): Promise<Page<DeadlineRecord>> {
     const from = (q.page - 1) * q.pageSize;
@@ -97,7 +97,7 @@ export class DeadlinesRepository implements DeadlinesRepo {
   }
 
   async profileExists(id: string): Promise<boolean> {
-    const { data, error } = await this.sb.from('profiles').select('id').eq('id', id).is('deleted_at', null).maybeSingle();
+    const { data, error } = await this.sb.from('users').select('id').eq('id', id).is('deleted_at', null).maybeSingle();
     if (error) throw toAppError(error);
     return data !== null;
   }
@@ -108,7 +108,7 @@ export class DeadlinesRepository implements DeadlinesRepo {
 
     const [cases, people] = await Promise.all([
       caseIds.length ? this.sb.from('legal_cases').select('id, title, cnj_number').in('id', caseIds) : Promise.resolve({ data: [], error: null }),
-      personIds.length ? this.sb.from('profiles').select('id, full_name').in('id', personIds) : Promise.resolve({ data: [], error: null }),
+      personIds.length ? this.sb.from('users').select('id, full_name').in('id', personIds) : Promise.resolve({ data: [], error: null }),
     ]);
     if (cases.error) throw toAppError(cases.error);
     if (people.error) throw toAppError(people.error);

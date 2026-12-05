@@ -3,6 +3,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { AppBindings } from './lib/env';
 import { corsMiddleware } from './middlewares/cors';
 import { requireAuth } from './middlewares/auth';
+import { requireLocalAuth } from './middlewares/local-auth';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { authRoutes } from './routes/auth';
 import { casesRoutes } from './routes/cases';
@@ -34,10 +35,12 @@ export function createApp() {
   // me e change-password se protegem sozinhos com o token próprio).
   app.route('/api/v1/auth', authRoutes);
 
-  // Protegida: toda rota sob /api/v1 exige JWT válido
+  // Protegida. /me segue com o JWT do Supabase (legado, sai na virada, feat-5).
+  // TODAS as demais rotas exigem o token PRÓPRIO e acessam o banco escopadas ao escritório do token.
   const api = new Hono<AppBindings>();
-  api.use('*', requireAuth);
+  api.use('/me', requireAuth);
   api.route('/me', meRoutes);
+  api.use('*', requireLocalAuth);
   api.route('/clients', clientsRoutes);
   api.route('/cases', casesRoutes);
   api.route('/cases/:caseId/movements', movementsRoutes);
