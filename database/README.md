@@ -10,6 +10,20 @@ Migrations SQL versionadas, aplicadas **manualmente** no SQL Editor do Supabase,
 
 | `migrations/0003_grants.sql` | GRANTs de tabela para `authenticated` (necessário em projetos Supabase novos) |
 
+| `migrations/0004_users_auth.sql` | Autenticação própria (feat-1): enum `user_role`, `users`, `refresh_tokens`. Só a API (service_role) acessa; nada existente é alterado |
+
+### Criar o primeiro usuário da autenticação própria (feat-1)
+Gere o hash com `node scripts/hash-password.ts` (na pasta `api/legal-manager-api`) e rode:
+```sql
+insert into public.users (office_id, email, full_name, role, password_hash)
+values (
+  (select id from public.offices order by created_at limit 1),  -- confira o escritório certo
+  'seu@email.com', 'Seu Nome', 'admin',
+  'COLE-AQUI-O-HASH-GERADO'
+);
+```
+O e-mail deve estar em minúsculas. Há um único projeto Supabase (local e produção): a migration só adiciona tabelas novas e esse usuário não afeta o login atual.
+
 `notifications` e `integration_configurations` ficam para a fase de integrações (0003).
 
 ## Dados de demonstração

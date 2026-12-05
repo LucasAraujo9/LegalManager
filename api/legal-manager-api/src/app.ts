@@ -4,6 +4,7 @@ import type { AppBindings } from './lib/env';
 import { corsMiddleware } from './middlewares/cors';
 import { requireAuth } from './middlewares/auth';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
+import { authRoutes } from './routes/auth';
 import { casesRoutes } from './routes/cases';
 import { clientsRoutes } from './routes/clients';
 import { movementsRoutes } from './routes/movements';
@@ -28,6 +29,10 @@ export function createApp() {
   // Pública
   app.route('/health', healthRoutes);
   app.route('/', docsRoutes);
+
+  // Autenticação própria: registrada ANTES do bloco protegido (login/refresh/logout são públicos;
+  // me e change-password se protegem sozinhos com o token próprio).
+  app.route('/api/v1/auth', authRoutes);
 
   // Protegida: toda rota sob /api/v1 exige JWT válido
   const api = new Hono<AppBindings>();
