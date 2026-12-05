@@ -122,14 +122,27 @@ describe('API /auth (autenticação própria)', () => {
     expect((await post('/api/v1/auth/change-password', {}, authEnv)).status).toBe(401);
   });
 
-  it('token do Supabase NÃO vale nas rotas próprias, e o token próprio NÃO vale nas rotas atuais', async () => {
+  it('token do Supabase NÃO vale nas rotas próprias nem nas de negócio (feat-2)', async () => {
     const supa = await token();
-    const r1 = await app.request('/api/v1/auth/me', { headers: { Authorization: `Bearer ${supa}` } }, authEnv);
-    expect(r1.status).toBe(401);
+    for (const path of ['/api/v1/auth/me', '/api/v1/clients', '/api/v1/dashboard', '/api/v1/settings', '/api/v1/profiles']) {
+      const res = await app.request(path, { headers: { Authorization: `Bearer ${supa}` } }, authEnv);
+      expect(res.status, path).toBe(401);
+    }
+  });
+
+  it('rotas de negócio exigem token (401) e, com token próprio sem service_role configurada, respondem 503', async () => {
+    expect((await app.request('/api/v1/clients', undefined, authEnv)).status).toBe(401);
 
     const own = await signAccessToken({ id: 'u1', office_id: 'o1', email: 'a@b.com', role: 'admin' }, authEnv.AUTH_JWT_SECRET as string);
-    const r2 = await app.request('/api/v1/clients', { headers: { Authorization: `Bearer ${own}` } }, authEnv);
-    expect(r2.status).toBe(401);
+    const semServiceRole: Env = { ...authEnv, SUPABASE_SERVICE_ROLE_KEY: undefined };
+    const res = await app.request('/api/v1/clients', { headers: { Authorization: `Bearer ${own}` } }, semServiceRole);
+    expect(res.status).toBe(503);
+  });
+
+  it('/api/v1/me continua aceitando apenas o token do Supabase (legado até a feat-5)', async () => {
+    const own = await signAccessToken({ id: 'u1', office_id: 'o1', email: 'a@b.com', role: 'admin' }, authEnv.AUTH_JWT_SECRET as string);
+    expect((await app.request('/api/v1/me', { headers: { Authorization: `Bearer ${own}` } }, authEnv)).status).toBe(401);
+    expect((await app.request('/api/v1/me', { headers: { Authorization: `Bearer ${await token()}` } }, authEnv)).status).toBe(200);
   });
 
   it('change-password valida a nova senha (422) com token próprio válido', async () => {

@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { AppBindings } from '../lib/env';
-import { createAuditWriter } from '../lib/audit';
-import { createUserClient } from '../lib/supabase';
+import { requestContext } from '../lib/request-context';
 import { validate } from '../middlewares/validate';
 import { DeadlinesRepository } from '../repositories/deadlines.repository';
 import { DeadlinesService } from '../services/deadlines.service';
@@ -11,8 +10,8 @@ import { createDeadlineSchema, listDeadlinesQuerySchema, updateDeadlineSchema } 
 export const deadlinesRoutes = new Hono<AppBindings>();
 
 deadlinesRoutes.use('*', async (c, next) => {
-  const sb = createUserClient(c.env, c.get('accessToken'));
-  c.set('deadlines', new DeadlinesService(new DeadlinesRepository(sb), createAuditWriter(sb), c.get('user').id));
+  const { scope, audit, user } = requestContext(c);
+  c.set('deadlines', new DeadlinesService(new DeadlinesRepository(scope), audit, user.id));
   await next();
 });
 

@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { AppBindings } from '../lib/env';
-import { createAuditWriter } from '../lib/audit';
-import { createUserClient } from '../lib/supabase';
+import { requestContext } from '../lib/request-context';
 import { validate } from '../middlewares/validate';
 import { ClientsRepository } from '../repositories/clients.repository';
 import { ClientsService } from '../services/clients.service';
@@ -16,8 +15,8 @@ export const clientsRoutes = new Hono<AppBindings>();
 
 /** Monta o service da requisição: banco com o JWT do usuário (RLS ativo). */
 clientsRoutes.use('*', async (c, next) => {
-  const sb = createUserClient(c.env, c.get('accessToken'));
-  c.set('clients', new ClientsService(new ClientsRepository(sb), createAuditWriter(sb), c.get('user').id));
+  const { scope, audit, user } = requestContext(c);
+  c.set('clients', new ClientsService(new ClientsRepository(scope), audit, user.id));
   await next();
 });
 

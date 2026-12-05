@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { OfficeScope } from '../lib/office-scope';
 import { toAppError } from '../lib/db-error';
 import type { CreateCaseInput, ListCasesQuery, UpdateCaseInput } from '../validators/cases';
 import type { Page } from './clients.repository';
@@ -41,7 +41,7 @@ const safeTerm = (s: string) => s.replace(/[,()%*\\"']/g, ' ').trim();
 const CONFLICT = 'Já existe um processo com este número CNJ.';
 
 export class CasesRepository implements CasesRepo {
-  constructor(private readonly sb: SupabaseClient) {}
+  constructor(private readonly sb: OfficeScope) {}
 
   async list(q: ListCasesQuery): Promise<Page<CaseRecord>> {
     const from = (q.page - 1) * q.pageSize;
@@ -98,7 +98,7 @@ export class CasesRepository implements CasesRepo {
 
   /** Via RLS: só enxerga perfis do próprio escritório. */
   async profileExists(id: string): Promise<boolean> {
-    const { data, error } = await this.sb.from('profiles').select('id').eq('id', id).is('deleted_at', null).maybeSingle();
+    const { data, error } = await this.sb.from('users').select('id').eq('id', id).is('deleted_at', null).maybeSingle();
     if (error) throw toAppError(error);
     return data !== null;
   }

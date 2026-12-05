@@ -29,6 +29,17 @@ Independente do Supabase Auth, que continua valendo para as rotas atuais até a 
 - Bloqueio de 15 min após 5 senhas erradas; reuso de refresh token revogado encerra todas as sessões do usuário.
 - `me` e `change-password` só aceitam o token **próprio**; as rotas de negócio ainda só aceitam o do Supabase.
 
+### Isolamento por escritório (feat-2)
+Todas as rotas de negócio (clientes, processos, movimentações, tarefas, prazos, documentos, dashboard,
+configurações, profiles) exigem o token **próprio** e acessam o banco com a `service_role`, que ignora o RLS.
+Por isso o isolamento é garantido na API, em um único lugar: `src/lib/office-scope.ts`.
+- `select/update/delete` sempre filtram por `office_id` do token; `insert` grava `office_id` e `created_by` do token,
+  sobrescrevendo o que vier do chamador. Os repositórios só recebem o `OfficeScope`, nunca o cliente cru.
+- `src/lib/office-scope.test.ts` executa todos os métodos de todos os repositórios e quebra se alguma consulta ficar sem escopo.
+- Membros e responsáveis agora vêm da tabela `users` (migration `0005`), não mais de `profiles`.
+- O token vale por 15 min: um usuário desativado pode continuar usando o token já emitido até ele expirar.
+- **Não faça deploy da feat-2 antes da feat-4** (o frontend ainda faz login no Supabase e quebraria).
+
 ### Criar o primeiro usuário (até existir a tela de membros)
 1. `node scripts/hash-password.ts` (pede a senha sem mostrar) e copie o hash impresso.
 2. No SQL Editor do Supabase, após rodar a migration 0004 (veja `database/README.md`).

@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { AppBindings } from '../lib/env';
-import { createAuditWriter } from '../lib/audit';
-import { createUserClient } from '../lib/supabase';
+import { requestContext } from '../lib/request-context';
 import { validate } from '../middlewares/validate';
 import { MovementsRepository } from '../repositories/movements.repository';
 import { MovementsService } from '../services/movements.service';
@@ -17,8 +16,8 @@ import {
 export const movementsRoutes = new Hono<AppBindings>();
 
 movementsRoutes.use('*', async (c, next) => {
-  const sb = createUserClient(c.env, c.get('accessToken'));
-  c.set('movements', new MovementsService(new MovementsRepository(sb), createAuditWriter(sb), c.get('user').id));
+  const { scope, audit, user } = requestContext(c);
+  c.set('movements', new MovementsService(new MovementsRepository(scope), audit, user.id));
   await next();
 });
 

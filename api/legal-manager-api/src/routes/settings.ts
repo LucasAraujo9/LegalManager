@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
-import { createAuditWriter } from '../lib/audit';
 import type { AppBindings } from '../lib/env';
-import { createUserClient } from '../lib/supabase';
+import { requestContext } from '../lib/request-context';
 import { validate } from '../middlewares/validate';
 import { SettingsRepository } from '../repositories/settings.repository';
 import { SettingsService } from '../services/settings.service';
@@ -9,13 +8,12 @@ import { updateProfileSchema } from '../validators/settings';
 
 export const settingsRoutes = new Hono<AppBindings>();
 
+const settingsService = (c: Parameters<typeof requestContext>[0]) => {
+  const { scope, audit, user } = requestContext(c);
+  return new SettingsService(new SettingsRepository(scope), audit, user);
+};
+
 settingsRoutes
-  .get('/', async (c) => {
-    const sb = createUserClient(c.env, c.get('accessToken'));
-    return c.json(await new SettingsService(new SettingsRepository(sb), createAuditWriter(sb), c.get('user')).get());
-  })
-  .patch('/profile', validate('json', updateProfileSchema), async (c) => {
-    const sb = createUserClient(c.env, c.get('accessToken'));
-    const svc = new SettingsService(new SettingsRepository(sb), createAuditWriter(sb), c.get('user'));
-    return c.json(await svc.updateProfile(c.req.valid('json')));
-  });
+  .get('/', async (c) => c.json(await settingsService(c).get()))
+  .patch('/profile', validate('json', updateProfileSchema), async (c) =>
+    c.json(await settingsService(c).updateProfile(c.req.valid('json'))));

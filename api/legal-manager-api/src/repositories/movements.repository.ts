@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { OfficeScope } from '../lib/office-scope';
 import { toAppError } from '../lib/db-error';
 import type { CreateMovementInput, ListMovementsQuery, UpdateMovementInput } from '../validators/movements';
 import type { Page } from './clients.repository';
@@ -28,7 +28,7 @@ export interface MovementsRepo {
 const DUPLICATE = 'Já existe uma movimentação com esta data e descrição neste processo.';
 
 export class MovementsRepository implements MovementsRepo {
-  constructor(private readonly sb: SupabaseClient) {}
+  constructor(private readonly sb: OfficeScope) {}
 
   async caseExists(caseId: string): Promise<boolean> {
     const { data, error } = await this.sb.from('legal_cases').select('id').eq('id', caseId).is('deleted_at', null).maybeSingle();
