@@ -8,9 +8,9 @@
     // Valores PÚBLICOS. Ajuste após criar o projeto Supabase.
     "SUPABASE_URL": "https://qxigsokkmzwcunxiajwk.supabase.co",
     "SUPABASE_ANON_KEY": "sb_publishable_yFQUKreeaD2xQdSYeYAMUA_mKsBOV-W",
-    "ALLOWED_ORIGINS": "http://localhost:4200",
+    "ALLOWED_ORIGINS": "http://localhost:4200,https://legalmanagersaas.web.app",
     // Swagger em /docs. TROCAR PARA "false" ao publicar em produção.
-    "ENABLE_DOCS": "true"
+    "ENABLE_DOCS": "false"
   }
   // SEGREDOS (nunca aqui): defina com `wrangler secret put <NOME>`
   //   SUPABASE_JWT_SECRET  (opcional; só para projetos com chave HS256 legada)
